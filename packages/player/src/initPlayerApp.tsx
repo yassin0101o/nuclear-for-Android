@@ -1,3 +1,4 @@
+import { platform } from '@tauri-apps/plugin-os';
 import React from 'react';
 
 import App from './App';
@@ -36,11 +37,16 @@ const initializeStores = () =>
     .then(() => initializeStreamVerificationStore())
     .then(() => initializePlaylistStore());
 
-const initRemoteControl = () =>
-  initMcpHandler()
+const initRemoteControl = (isAndroid: boolean) => {
+  if (isAndroid) {
+    return Promise.resolve();
+  }
+
+  return initMcpHandler()
     .then(() => initMpdHandler())
     .then(() => initHttpApiHandler())
     .then(() => initBridgeHandler());
+};
 
 const initLanguage = () =>
   applyLanguageFromSettings().then(() => initLanguageWatcher());
@@ -51,26 +57,33 @@ const initThemes = () =>
     .then(() => hydrateThemeStore())
     .then(() => applyThemeFromSettingsIfAny());
 
-const startBackgroundTasks = () => {
+const startBackgroundTasks = (isAndroid: boolean) => {
   void hydratePluginsFromRegistry();
-  void useUpdaterStore.getState().checkForUpdate();
+  if (!isAndroid) {
+    void useUpdaterStore.getState().checkForUpdate();
+  }
 };
 
 export const initPlayerApp = async (
   root: ReturnType<typeof import('react-dom/client').createRoot>,
 ) => {
+  const isAndroid = platform() === 'android';
   initLogStream();
 
   await initializeStores()
     .then(() => registerBuiltInCoreSettings())
     .then(() => initDiscoveryService())
-    .then(() => initRemoteControl())
-    .then(() => initDiscordHandler())
+    .then(() => initRemoteControl(isAndroid))
+    .then(() => {
+      if (!isAndroid) {
+        initDiscordHandler();
+      }
+    })
     .then(() => initPlaybackEventBridge())
     .then(() => initHistoryService())
     .then(() => initLanguage())
     .then(() => initThemes())
-    .then(() => startBackgroundTasks());
+    .then(() => startBackgroundTasks(isAndroid));
 
   root.render(
     <React.StrictMode>

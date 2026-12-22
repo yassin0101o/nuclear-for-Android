@@ -1,4 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
+import { platform } from '@tauri-apps/plugin-os';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 
@@ -77,6 +78,10 @@ const showDownloadToast = (event: DownloadEvent) => {
 
 export const useYtdlpDownload = () => {
   useEffect(() => {
+    if (platform() === 'android') {
+      return;
+    }
+
     const cleanup = new AbortController();
     const unlistening = listen<DownloadEvent>(YTDLP_DOWNLOAD_EVENT, (event) =>
       showDownloadToast(event.payload),

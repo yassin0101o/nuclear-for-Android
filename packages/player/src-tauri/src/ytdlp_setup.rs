@@ -81,6 +81,10 @@ fn release_filename() -> &'static str {
     {
         "yt-dlp_win_arm64.zip"
     }
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+    {
+        "yt-dlp-unsupported.zip"
+    }
 }
 
 fn binary_name() -> &'static str {
@@ -103,6 +107,10 @@ fn binary_name() -> &'static str {
     #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
     {
         "yt-dlp_win_arm64.exe"
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+    {
+        "yt-dlp-unsupported"
     }
 }
 
@@ -491,6 +499,12 @@ async fn record_installed_tag(ytdlp_dir: &Path) {
     write_update_check(ytdlp_dir, &UpdateCheck::now(tag));
 }
 
+#[cfg(target_os = "android")]
+pub async fn ensure_binary(_: &AppHandle) -> Result<PathBuf, String> {
+    Err("yt-dlp is not supported on Android".to_string())
+}
+
+#[cfg(not(target_os = "android"))]
 pub async fn ensure_binary(app_handle: &AppHandle) -> Result<PathBuf, String> {
     let ytdlp_dir = ytdlp_dir(app_handle)?;
     let binary_path = ytdlp_dir.join(binary_name());
@@ -507,6 +521,15 @@ pub async fn ensure_binary(app_handle: &AppHandle) -> Result<PathBuf, String> {
     Ok(binary_path)
 }
 
+#[cfg(target_os = "android")]
+#[command]
+#[specta::specta]
+pub async fn ytdlp_ensure_installed(app_handle: AppHandle) -> Result<bool, String> {
+    let _ = app_handle;
+    Err("yt-dlp is not supported on Android".to_string())
+}
+
+#[cfg(not(target_os = "android"))]
 #[command]
 #[specta::specta]
 pub async fn ytdlp_ensure_installed(app_handle: AppHandle) -> Result<bool, String> {
